@@ -526,6 +526,15 @@ CONNECTED_DEVICE_SENSORS = {
         ),
     ],
     1: [
+        # Raw state code, not an ENUM sensor: telemetry sensors only carry numbers.
+        # 0=init, 1=normal, 2=filterwizard, 3=commissioning, 4=supplierfactory,
+        # 5=zehnderfactory, 6=standby, 7=away, 8=DFC (PROTOCOL-PDO.md).
+        TelemetrySensorDefinition(
+            name="Device State",
+            translation_key="device_state",
+            telemetry_id=16,
+            entity_category="diagnostic",
+        ),
         TelemetrySensorDefinition(
             name="Exhaust Fan Duty",
             translation_key="exhaust_fan_duty",

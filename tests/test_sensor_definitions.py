@@ -4,6 +4,10 @@ from typing import ClassVar
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 
+from custom_components.comfoclime.entities.base_definitions import (
+    enabled_by_default,
+    entity_category_for,
+)
 from custom_components.comfoclime.entities.sensor_definitions import (
     CONNECTED_DEVICE_PROPERTIES,
     CONNECTED_DEVICE_SENSORS,
@@ -410,6 +414,19 @@ class TestComfoAirTelemetryByteCount:
         assert sensor.unit == "d"
         assert sensor.device_class == "duration"
 
+    def test_16_device_state(self):
+        """PDO 16 = Device state (CN_UINT8), raw code 0-8, hidden diagnostic sensor."""
+        sensor = self._get_sensor_by_id(16)
+        assert sensor is not None, "Sensor 16 should exist"
+        assert sensor.translation_key == "device_state"
+        assert sensor.byte_count == 1
+        assert sensor.signed is False
+        assert sensor.faktor == 1.0
+        assert sensor.unit is None
+        assert sensor.state_class is None
+        assert entity_category_for(sensor) == "diagnostic"
+        assert enabled_by_default(sensor) is False
+
 
 class TestMonitoringSensorDefinitions:
     """Test Monitoring sensor definitions for correctness and consistency with model."""
@@ -533,6 +550,7 @@ class TestAgainstUpstreamProtocolDocs:
 
     # pdid -> (byte_count, signed) derived from the documented CN_* type.
     PDO_TYPES: ClassVar[dict[int, tuple[int, bool]]] = {
+        16: (1, False),  # CN_UINT8  Device state
         117: (1, False),  # CN_UINT8  Exhaust fan duty %
         118: (1, False),  # CN_UINT8  Supply fan duty %
         121: (2, False),  # CN_UINT16 Exhaust fan speed rpm
