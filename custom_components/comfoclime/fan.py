@@ -71,6 +71,7 @@ class ComfoClimeFan(ComfoClimeBaseEntity, CoordinatorEntity, FanEntity):
         self._device = device
         self._entry = entry
         self._current_speed = FanSpeed.OFF
+        self._speed_unreadable = False
 
         self._attr_has_entity_name = True
         self._attr_translation_key = "fan_speed"
@@ -80,6 +81,11 @@ class ComfoClimeFan(ComfoClimeBaseEntity, CoordinatorEntity, FanEntity):
         self._attr_supported_features = FanEntityFeature.SET_SPEED
         self._attr_speed_count = 3
         self._attr_percentage_step = 100 // (self._attr_speed_count)
+
+    @property
+    def available(self) -> bool:
+        # An unreadable speed must not show as "off": that would hide a real fault.
+        return super().available and not self._speed_unreadable
 
     @property
     def is_on(self) -> bool:
@@ -114,11 +120,13 @@ class ComfoClimeFan(ComfoClimeBaseEntity, CoordinatorEntity, FanEntity):
             speed_int = int(speed)
             if speed_int in FanSpeed._value2member_map_:
                 self._current_speed = FanSpeed(speed_int)
+                self._speed_unreadable = False
             else:
-                self._current_speed = FanSpeed.OFF
+                _LOGGER.warning("Unknown fan speed %s in dashboard data", speed_int)
+                self._speed_unreadable = True
         except (KeyError, TypeError, ValueError) as e:
             _LOGGER.warning("Error fetching fan speed from dashboard: %s", e)
-            self._current_speed = FanSpeed.OFF
+            self._speed_unreadable = True
         self.async_write_ha_state()
 
 

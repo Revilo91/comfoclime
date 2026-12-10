@@ -201,6 +201,48 @@ class TestComfoClimeFan:
 
         assert fan._current_speed == 2
 
+    @pytest.mark.parametrize("bad_data", [{"fanSpeed": "abc"}, {"fanSpeed": None}, {"fanSpeed": 9}])
+    def test_fan_unreadable_speed_is_unavailable_not_off(
+        self, bad_data, mock_hass, mock_coordinator, mock_api, mock_device, mock_config_entry
+    ):
+        """An unreadable or unknown fan speed must not be reported as 'off'."""
+        mock_coordinator.data = bad_data
+        fan = ComfoClimeFan(
+            hass=mock_hass,
+            coordinator=mock_coordinator,
+            api=mock_api,
+            device=mock_device,
+            entry=mock_config_entry,
+        )
+        fan.hass = mock_hass
+        fan.async_write_ha_state = MagicMock()
+
+        fan._handle_coordinator_update()
+
+        assert fan.available is False
+
+    def test_fan_becomes_available_again_after_valid_update(
+        self, mock_hass, mock_coordinator, mock_api, mock_device, mock_config_entry
+    ):
+        """A valid update after a read error restores availability."""
+        mock_coordinator.data = {"fanSpeed": "abc"}
+        fan = ComfoClimeFan(
+            hass=mock_hass,
+            coordinator=mock_coordinator,
+            api=mock_api,
+            device=mock_device,
+            entry=mock_config_entry,
+        )
+        fan.hass = mock_hass
+        fan.async_write_ha_state = MagicMock()
+        fan._handle_coordinator_update()
+
+        mock_coordinator.data = DashboardData(fan_speed=1)
+        fan._handle_coordinator_update()
+
+        assert fan.available is True
+        assert fan._current_speed == 1
+
     def test_fan_device_info(self, mock_hass, mock_coordinator, mock_api, mock_device, mock_config_entry):
         """Test fan device info."""
         fan = ComfoClimeFan(
