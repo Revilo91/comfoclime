@@ -5,9 +5,10 @@ integration. The fan entity controls the ventilation fan speed
 independently of the climate entity.
 
 The fan entity supports:
-    - On/Off control
     - Speed control with 3 discrete levels (low, medium, high)
-    - Percentage-based speed control (0%, 33%, 66%, 100%)
+    - Percentage-based speed control (33%, 66%, 100%)
+    - Preset "away" for level 0 (the ventilation keeps running at reduced
+      airflow, so there is no real "off" and TURN_OFF is not offered)
 
 The fan speed directly controls the ComfoClime device's ventilation
 fan, which is also accessible through the climate entity's fan_mode
@@ -17,6 +18,7 @@ Example:
     >>> # In Home Assistant
     >>> fan.turn_on(entity_id="fan.comfoclime_fan_speed")
     >>> fan.set_percentage(entity_id="fan.comfoclime_fan_speed", percentage=66)
+    >>> fan.set_preset_mode(entity_id="fan.comfoclime_fan_speed", preset_mode="away")
 
 Note:
     The fan entity and climate entity share the same underlying fan
@@ -27,7 +29,7 @@ Note:
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import aiohttp
 from homeassistant.components.fan import FanEntity, FanEntityFeature
@@ -44,7 +46,7 @@ if TYPE_CHECKING:
     from .coordinator import ComfoClimeDashboardCoordinator
     from .runtime_data import ComfoClimeConfigEntry
 
-from .constants import DOMAIN, FanSpeed
+from .constants import DOMAIN, FAN_AWAY, FanSpeed
 from .entity_base import ComfoClimeBaseEntity
 from .models import DashboardUpdate, DeviceConfig
 
@@ -70,7 +72,7 @@ class ComfoClimeFan(ComfoClimeBaseEntity, CoordinatorEntity, FanEntity):
         self._api = api
         self._device = device
         self._entry = entry
-        self._current_speed = FanSpeed.OFF
+        self._current_speed = FanSpeed.AWAY
         self._speed_unreadable = False
 
         self._attr_has_entity_name = True
@@ -78,7 +80,11 @@ class ComfoClimeFan(ComfoClimeBaseEntity, CoordinatorEntity, FanEntity):
         self._attr_unique_id = f"{entry.entry_id}_fan_speed"
         self._attr_config_entry_id = entry.entry_id
 
-        self._attr_supported_features = FanEntityFeature.SET_SPEED
+        # No TURN_OFF: level 0 is "away", the fans never stop.
+        self._attr_supported_features = (
+            FanEntityFeature.SET_SPEED | FanEntityFeature.PRESET_MODE | FanEntityFeature.TURN_ON
+        )
+        self._attr_preset_modes = [FAN_AWAY]
         self._attr_speed_count = 3
         self._attr_percentage_step = 100 // (self._attr_speed_count)
 
@@ -89,15 +95,40 @@ class ComfoClimeFan(ComfoClimeBaseEntity, CoordinatorEntity, FanEntity):
 
     @property
     def is_on(self) -> bool:
-        return self._current_speed > FanSpeed.OFF
+        # Level 0 ("away") still ventilates, so the fan is always on.
+        return True
 
     @property
     def percentage(self) -> int | None:
         return self._current_speed.to_percentage()
 
+    @property
+    def preset_mode(self) -> str | None:
+        return FAN_AWAY if self._current_speed == FanSpeed.AWAY else None
+
     async def async_set_percentage(self, percentage: int) -> None:
-        """Set the fan speed by percentage."""
-        fan_speed = FanSpeed.from_percentage(percentage)
+        """Set the fan speed by percentage (0 selects the "away" level)."""
+        await self._async_set_speed(FanSpeed.from_percentage(percentage))
+
+    async def async_set_preset_mode(self, preset_mode: str) -> None:
+        """Set the preset; HA has already validated it against preset_modes."""
+        await self._async_set_speed(FanSpeed.AWAY)
+
+    async def async_turn_on(
+        self,
+        percentage: int | None = None,
+        preset_mode: str | None = None,
+        **kwargs: Any,
+    ) -> None:
+        """Turn on: honour preset/percentage, else leave "away" for level 1."""
+        if preset_mode is not None:
+            await self.async_set_preset_mode(preset_mode)
+        elif percentage is not None:
+            await self.async_set_percentage(percentage)
+        elif self._current_speed == FanSpeed.AWAY:
+            await self._async_set_speed(FanSpeed.LOW)
+
+    async def _async_set_speed(self, fan_speed: FanSpeed) -> None:
         try:
             update = DashboardUpdate(fan_speed=fan_speed)
             await self._api.async_update_dashboard(update)
@@ -137,7 +168,7 @@ async def async_setup_entry(
 
     Creates the fan entity for controlling the ComfoClime ventilation
     fan speed. The fan entity provides percentage-based speed control
-    with 3 discrete levels.
+    with 3 discrete levels plus the "away" preset for level 0.
 
     Args:
         hass: Home Assistant instance

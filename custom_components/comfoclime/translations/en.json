@@ -336,11 +336,12 @@
         "fan": {
             "fan_speed": {
                 "name": "Fan Speed",
-                "state": {
-                    "off": "Away",
-                    "low": "Low",
-                    "medium": "Medium",
-                    "high": "High"
+                "state_attributes": {
+                    "preset_mode": {
+                        "state": {
+                            "away": "Away"
+                        }
+                    }
                 }
             }
         },
@@ -362,7 +363,7 @@
                     "fan_mode": {
                         "name": "Fan mode",
                         "state": {
-                            "off": "Off",
+                            "away": "Away",
                             "low": "Low",
                             "medium": "Medium",
                             "high": "High"

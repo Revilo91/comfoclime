@@ -6,7 +6,9 @@ import aiohttp
 import pytest
 from homeassistant.components.climate import (
     FAN_HIGH,
+    FAN_LOW,
     FAN_MEDIUM,
+    FAN_OFF,
     PRESET_BOOST,
     PRESET_COMFORT,
     PRESET_ECO,
@@ -229,6 +231,89 @@ class TestComfoClimeClimate:
         )
 
         assert climate.fan_mode == FAN_MEDIUM
+
+    @pytest.mark.parametrize(
+        "fan_speed,expected",
+        [(0, "away"), (1, FAN_LOW), (2, FAN_MEDIUM), (3, FAN_HIGH)],
+        ids=["away", "low", "medium", "high"],
+    )
+    def test_climate_fan_mode_mapping(
+        self,
+        fan_speed,
+        expected,
+        mock_hass,
+        mock_coordinator,
+        mock_thermalprofile_coordinator,
+        mock_api,
+        mock_device,
+        mock_config_entry,
+    ):
+        """Fan level 0 is 'away' (fans keep running), never 'off'."""
+        mock_coordinator.data = DashboardData(fan_speed=fan_speed)
+
+        climate = ComfoClimeClimate(
+            dashboard_coordinator=mock_coordinator,
+            thermalprofile_coordinator=mock_thermalprofile_coordinator,
+            api=mock_api,
+            device=mock_device,
+            entry=mock_config_entry,
+        )
+
+        assert climate.fan_mode == expected
+        assert "away" in climate.fan_modes
+        assert FAN_OFF not in climate.fan_modes
+
+    @pytest.mark.asyncio
+    async def test_climate_set_fan_mode_away(
+        self,
+        mock_hass,
+        mock_coordinator,
+        mock_thermalprofile_coordinator,
+        mock_api,
+        mock_device,
+        mock_config_entry,
+    ):
+        """Setting fan mode 'away' writes fan_speed 0."""
+        mock_hass.async_create_task = MagicMock()
+
+        climate = ComfoClimeClimate(
+            dashboard_coordinator=mock_coordinator,
+            thermalprofile_coordinator=mock_thermalprofile_coordinator,
+            api=mock_api,
+            device=mock_device,
+            entry=mock_config_entry,
+        )
+        climate.hass = mock_hass
+
+        await climate.async_set_fan_mode("away")
+
+        mock_api.async_update_dashboard.assert_called_once()
+        update = mock_api.async_update_dashboard.call_args[0][0]
+        assert update.fan_speed == 0
+
+    @pytest.mark.asyncio
+    async def test_climate_set_fan_mode_off_is_rejected(
+        self,
+        mock_hass,
+        mock_coordinator,
+        mock_thermalprofile_coordinator,
+        mock_api,
+        mock_device,
+        mock_config_entry,
+    ):
+        """The old 'off' fan mode no longer exists and must not write anything."""
+        climate = ComfoClimeClimate(
+            dashboard_coordinator=mock_coordinator,
+            thermalprofile_coordinator=mock_thermalprofile_coordinator,
+            api=mock_api,
+            device=mock_device,
+            entry=mock_config_entry,
+        )
+        climate.hass = mock_hass
+
+        await climate.async_set_fan_mode(FAN_OFF)
+
+        mock_api.async_update_dashboard.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_climate_set_temperature(
