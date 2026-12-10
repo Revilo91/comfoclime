@@ -61,6 +61,9 @@
             "bypass_state": {
                 "name": "Bypass State"
             },
+            "device_state": {
+                "name": "Device State"
+            },
             "exhaust_fan_duty": {
                 "name": "Exhaust Fan Duty"
             },
