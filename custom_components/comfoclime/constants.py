@@ -96,17 +96,21 @@ class TemperatureProfile(IntEnum):
     ECO = 2
 
 
+# Name of the preset (fan entity) / fan mode (climate entity) for FanSpeed.AWAY.
+FAN_AWAY = "away"
+
+
 class FanSpeed(IntEnum):
     """Discrete fan speed levels.
 
     Fan speed levels supported by ComfoClime:
-    - OFF: Fan disabled
+    - AWAY: "Abwesend" (PDO 65: 0 = away); the fans keep running, it is not "off"
     - LOW: Low fan speed
     - MEDIUM: Medium fan speed
     - HIGH: High fan speed
     """
 
-    OFF = 0
+    AWAY = 0
     LOW = 1
     MEDIUM = 2
     HIGH = 3

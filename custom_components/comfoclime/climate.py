@@ -38,7 +38,6 @@ from homeassistant.components.climate import (
     FAN_HIGH,
     FAN_LOW,
     FAN_MEDIUM,
-    FAN_OFF,
     PRESET_BOOST,
     PRESET_COMFORT,
     PRESET_ECO,
@@ -65,7 +64,7 @@ if TYPE_CHECKING:
     )
     from .runtime_data import ComfoClimeConfigEntry
 
-from .constants import DOMAIN, FanSpeed, ScenarioMode, Season, TemperatureProfile
+from .constants import DOMAIN, FAN_AWAY, FanSpeed, ScenarioMode, Season, TemperatureProfile
 from .entity_base import ComfoClimeBaseEntity
 from .models import DashboardUpdate, DeviceConfig
 
@@ -104,7 +103,7 @@ SCENARIO_DEFAULT_DURATIONS = {mode: mode.default_duration_minutes for mode in Sc
 # Fan Mode Mapping (based on fan.py implementation)
 # fanSpeed from dashboard: 0, 1, 2, 3
 FAN_MODE_MAPPING = {
-    FanSpeed.OFF: FAN_OFF,
+    FanSpeed.AWAY: FAN_AWAY,
     FanSpeed.LOW: FAN_LOW,
     FanSpeed.MEDIUM: FAN_MEDIUM,
     FanSpeed.HIGH: FAN_HIGH,
@@ -406,7 +405,7 @@ class ComfoClimeClimate(ComfoClimeBaseEntity, CoordinatorEntity, ClimateEntity):
         """Return current fan mode from dashboard data.
 
         Maps fanSpeed from dashboard (0-3) to fan mode strings:
-        - 0: off
+        - 0: away (ventilation keeps running, not off)
         - 1: low
         - 2: medium
         - 3: high
@@ -638,7 +637,7 @@ class ComfoClimeClimate(ComfoClimeBaseEntity, CoordinatorEntity, ClimateEntity):
         """Set fan mode by updating fan speed via dashboard API.
 
         Maps fan mode strings to fanSpeed values:
-        - off: 0
+        - away: 0
         - low: 1
         - medium: 2
         - high: 3

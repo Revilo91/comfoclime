@@ -336,11 +336,12 @@
         "fan": {
             "fan_speed": {
                 "name": "Lüfter Stufe",
-                "state": {
-                    "off": "Abwesend",
-                    "low": "Niedrig",
-                    "medium": "Mittel",
-                    "high": "Hoch"
+                "state_attributes": {
+                    "preset_mode": {
+                        "state": {
+                            "away": "Abwesend"
+                        }
+                    }
                 }
             }
         },
@@ -363,7 +364,7 @@
                     "fan_mode": {
                         "name": "Lüfterstufe",
                         "state": {
-                            "off": "Aus",
+                            "away": "Abwesend",
                             "low": "Niedrig",
                             "medium": "Mittel",
                             "high": "Hoch"
