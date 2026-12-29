@@ -141,8 +141,10 @@ class TestComfoClimeClimate:
             (5, HVACAction.COOLING),  # 0000 0101 - active + cooling
             (1, HVACAction.IDLE),  # 0000 0001 - active but not heating/cooling
             (0, HVACAction.OFF),  # off
+            (0x42, HVACAction.DEFROSTING),  # defrosting wins over heating
+            (0x0A, HVACAction.HEATING),  # heating wins over preheating
         ],
-        ids=["heating", "cooling", "idle", "off"],
+        ids=["heating", "cooling", "idle", "off", "defrost-and-heat", "heat-and-preheat"],
     )
     def test_climate_hvac_action_variations(
         self,
@@ -168,7 +170,7 @@ class TestComfoClimeClimate:
             entry=mock_config_entry,
         )
 
-        assert expected_action in climate.hvac_action
+        assert climate.hvac_action == expected_action
 
     @pytest.mark.parametrize(
         "temperatureProfile,setPointTemperature,expected_preset",
