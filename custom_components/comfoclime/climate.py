@@ -337,7 +337,7 @@ class ComfoClimeClimate(ComfoClimeBaseEntity, CoordinatorEntity, ClimateEntity):
         return HVAC_MODE_MAPPING.get(season, HVACMode.OFF)
 
     @property
-    def hvac_action(self) -> list[HVACAction]:
+    def hvac_action(self) -> HVACAction:
         """Return current HVAC action based on dashboard heatPumpStatus.
 
         Heat pump status codes (from API documentation):
@@ -352,29 +352,24 @@ class ComfoClimeClimate(ComfoClimeBaseEntity, CoordinatorEntity, ClimateEntity):
         Reference: https://github.com/Revilo91/comfoclime_api/blob/main/ComfoClimeAPI.md#heat-pump-status-codes
         """
         if not self.coordinator.data:
-            return [HVACAction.OFF]
+            return HVACAction.OFF
 
         heat_pump_status = self.coordinator.data.heat_pump_status
 
         if heat_pump_status in [None, 0]:
-            return [HVACAction.OFF]
+            return HVACAction.OFF
 
-        status_mapping = {
-            0x02: HVACAction.HEATING,
-            0x04: HVACAction.COOLING,
-            0x08: HVACAction.PREHEATING,  # Not sure
-            0x10: HVACAction.DRYING,  # Not sure
-            0x20: HVACAction.IDLE,  # Unused
-            0x40: HVACAction.DEFROSTING,  # Not sure
-            0x80: HVACAction.IDLE,  # Unused
-        }
+        # Several bits can be set at once, but Home Assistant expects exactly one
+        # action, so the first match in this priority order wins.
+        priority = (
+            (0x40, HVACAction.DEFROSTING),  # Not sure
+            (0x02, HVACAction.HEATING),
+            (0x04, HVACAction.COOLING),
+            (0x08, HVACAction.PREHEATING),  # Not sure
+            (0x10, HVACAction.DRYING),  # Not sure
+        )
 
-        active_flags = [status for mask, status in status_mapping.items() if heat_pump_status & mask]
-
-        if not active_flags:
-            return [HVACAction.IDLE]
-
-        return active_flags
+        return next((action for mask, action in priority if heat_pump_status & mask), HVACAction.IDLE)
 
     @property
     def preset_mode(self) -> str | None:
