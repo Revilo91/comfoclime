@@ -65,16 +65,17 @@ class ComfoClimeBaseEntity:
         if not dev_id or dev_id == "NULL":
             return None
 
-        info = DeviceInfo(identifiers={(DOMAIN, dev_id)}, **get_device_info_fields(self._device))
-
         # Connected bus devices are separate products behind the ComfoClime gateway.
         runtime_data = self._runtime_data()
         main_device = runtime_data.main_device if runtime_data else None
         main_uuid = get_device_uuid(main_device) if main_device else None
         via_device_id = runtime_data.main_device_registry_id if runtime_data else None
+        link: dict[str, str] = {}
         if via_device_id and main_uuid and main_uuid != dev_id:
-            info["via_device_id"] = via_device_id
-        return info
+            link["via_device_id"] = via_device_id
+
+        # Passed to the constructor: item assignment on DeviceInfo is deprecated.
+        return DeviceInfo(identifiers={(DOMAIN, dev_id)}, **get_device_info_fields(self._device), **link)
 
     def _runtime_data(self) -> ComfoClimeRuntimeData | None:
         """Return this entry's runtime data, or None if it cannot be resolved.
