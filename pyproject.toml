@@ -11,6 +11,9 @@ dev = [
     "pytest-cov>=4.1.0",
     "pytest-homeassistant-custom-component>=0.13.0",
     "homeassistant>=2026.8.0",
+    # Match the version in the bluetooth manifest of the locked Home Assistant:
+    # newer releases drop recover_adapter, which the test plugin patches.
+    "habluetooth==7.1.2",
     "pydantic>=2.0.0",
     "ruff>=0.8.0",
     "pre-commit>=4.0.0",
